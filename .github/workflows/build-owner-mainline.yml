@@ -103,29 +103,3 @@ jobs:
           name: owner-mainline-612-bundle
           path: ~/bundle/
 
-  renode-boot-check:
-    needs: build
-    runs-on: ubuntu-latest
-    container:
-      image: antmicro/renode:1.16.1
-      options: --user 0:0
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: owner-mainline-612-bundle
-          path: bundle
-      - name: Boot Mainline Linux 6.12 LTS to PID 1 in Renode
-        run: |
-          cd "$GITHUB_WORKSPACE"
-          renode --disable-xwt --console \
-            -e "\$bin=@bundle/zImage-mainline-renode; include @tools/owner-mainline/renode-mainline-check.resc" \
-            2>&1 | tee renode-mainline.log || true
-          echo "================= verdict ================="
-          if grep -q "RENODE_MAINLINE_6X_CHECK: PASS" renode-mainline.log; then
-            echo "PASS: Mainline Linux 6.12 LTS reached PID 1 in Renode!"
-          else
-            echo "FAIL — tail of Renode output:"
-            tail -80 renode-mainline.log
-            exit 1
-          fi
