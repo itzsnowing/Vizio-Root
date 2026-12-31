@@ -29,6 +29,8 @@
 #include <sys/mman.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <linux/loop.h>
 #include <sys/utsname.h>
 #include <unistd.h>
 
@@ -371,6 +373,36 @@ static void refresh_screen(const struct utsname *uts)
 	draw_mainline_banner_fb("/dev/fb2");
 }
 
+
+static void wdt_ping(void){int fd=open("/sys/module/mg186_earlycon/parameters/action",O_WRONLY);if(fd>=0){if(write(fd,"ping",4)<0){}close(fd);}}
+static int try_hub(void){
+  mkdir("/mnt",0755); mkdir("/mnt/usb",0755); mkdir("/mnt/root",0755);
+  for(int i=0;i<20;i++){ if(mount("/dev/sda1","/mnt/usb","vfat",0,"iocharset=iso8859-1")==0) break; sleep(1); if(i==19) return -1; }
+  int img=open("/mnt/usb/mainline-612/rootfs.ext4",O_RDWR); if(img<0) return -1;
+  int loop=open("/dev/loop0",O_RDWR); if(loop<0) return -1;
+  if(ioctl(loop,LOOP_SET_FD,img)<0) return -1;
+  if(mount("/dev/loop0","/mnt/root","ext4",0,NULL)<0) return -1;
+  mount("/dev","/mnt/root/dev",NULL,MS_BIND|MS_REC,NULL);
+  mount("/proc","/mnt/root/proc",NULL,MS_BIND|MS_REC,NULL);
+  mount("/sys","/mnt/root/sys",NULL,MS_BIND|MS_REC,NULL);
+  mount("/mnt/usb","/mnt/root/mnt/usb",NULL,MS_BIND|MS_REC,NULL);
+  log_str("[hub] rootfs mounted, starting supervisor\n");
+  pid_t pid=fork();
+  if(pid==0){
+    chroot("/mnt/root"); chdir("/");
+    char *argv[]={"/bin/sh","/sbin/mainline-612-supervisor.sh",NULL};
+    char *envp[]={"PATH=/usr/sbin:/usr/bin:/sbin:/bin","HOME=/root","TERM=linux","TZ=CST6CDT,M3.2.0,M11.1.0",NULL};
+    execve("/bin/sh",argv,envp); _exit(127);
+  }
+  if(pid<0) return -1;
+  for(;;){ wdt_ping(); int st; pid_t r=waitpid(pid,&st,WNOHANG); if(r==pid) break; sleep(10); }
+  log_str("[hub] supervisor exited, reboot to stock\n");
+  int fd=open("/sys/module/mg186_earlycon/parameters/action",O_WRONLY);
+  if(fd>=0){ if(write(fd,"reboot",6)<0){} close(fd); }
+  for(;;) sleep(60);
+  return 0;
+}
+
 int main(void)
 {
 	struct utsname uts;
@@ -437,6 +469,8 @@ int main(void)
 	sleep(8);
 	refresh_screen(&uts);
 
+	if (try_hub() == 0) return 0;
+	log_str("[hub] rootfs not available, dashboard fallback\n");
 	/* Never feed WDT during unattended verification; 45s auto-recovery. */
 	for (;;)
 		sleep(60);
