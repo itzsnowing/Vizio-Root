@@ -754,7 +754,7 @@ static const struct mg186_ir_keymap mg186_vizio_keys[] = {
 	{ 0x44, KEY_ENTER },
 	{ 0x28, KEY_BACK },
 	{ 0x2f, KEY_ESC },
-	{ 0x43, KEY_HOMEPAGE },
+	{ 0x2d, KEY_HOMEPAGE },
 	{ 0x00, KEY_CHANNELUP },
 	{ 0x01, KEY_CHANNELDOWN },
 	{ 0x02, KEY_VOLUMEUP },
@@ -782,7 +782,6 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 	intsta = readl_relaxed(mg186_ir_int_base + MG186_PDWNC_INTSTA);
 	cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU;
 	raw = readl_relaxed(mg186_ir_base + MG186_IR_DATA0);
-	pr_info("mg186_ir: irq intsta=0x%08x cnt=%u raw=0x%08x\n", intsta, cnt, raw);
 	if (!(intsta & MG186_PDWNC_IR_BIT))
 		return IRQ_NONE;
 
