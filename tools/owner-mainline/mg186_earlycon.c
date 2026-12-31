@@ -33,8 +33,10 @@
 #include <linux/spinlock.h>
 #include <linux/string.h>
 #include <asm/cacheflush.h>
+#ifdef CONFIG_SMP
 #include <asm/smp.h>
 #include <asm/smp_plat.h>
+#endif
 
 /* ---------------- 1. Bounded-poll MT5886 UART0 earlycon ---------------- */
 
