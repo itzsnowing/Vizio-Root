@@ -78,7 +78,7 @@ jobs:
             --tree "$HOME/linux-${KVER}" \
             --mainline-dir "$GITHUB_WORKSPACE/tools/owner-mainline"
           cd "$HOME/linux-${KVER}"
-          cp "$GITHUB_WORKSPACE/tools/owner-mainline/mg186-mainline-m1smp.config" .config
+          cp "$GITHUB_WORKSPACE/tools/owner-mainline/mg186-mainline-m3.config" .config
           echo "CONFIG_INITRAMFS_SOURCE=\"$HOME/initramfs.cpio.xz\"" >> .config
           make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
           if grep -qE '^CONFIG_MMC=(y|m)' .config; then
