@@ -769,12 +769,15 @@ static struct input_dev *mg186_ir_dev;
 static unsigned long mg186_ir_last_jiffies;
 static unsigned int mg186_ir_irq_count, mg186_ir_reject_count, mg186_ir_key_count;
 static unsigned int mg186_ir_last_cnt, mg186_ir_last_raw, mg186_ir_last_intsta;
+static unsigned int mg186_ir_regs[8];
 static int mg186_ir_debug_get(char *buffer, const struct kernel_param *kp)
 {
 	return scnprintf(buffer, PAGE_SIZE,
-		"irqs=%u rejects=%u keys=%u last_intsta=0x%08x last_cnt=%u last_raw=0x%08x\n",
+		"irqs=%u rejects=%u keys=%u last_intsta=0x%08x last_cnt=%u last_raw=0x%08x regs=%08x %08x %08x %08x %08x %08x %08x %08x\n",
 		mg186_ir_irq_count, mg186_ir_reject_count, mg186_ir_key_count,
-		mg186_ir_last_intsta, mg186_ir_last_cnt, mg186_ir_last_raw);
+		mg186_ir_last_intsta, mg186_ir_last_cnt, mg186_ir_last_raw,
+		mg186_ir_regs[0], mg186_ir_regs[1], mg186_ir_regs[2], mg186_ir_regs[3],
+		mg186_ir_regs[4], mg186_ir_regs[5], mg186_ir_regs[6], mg186_ir_regs[7]);
 }
 static const struct kernel_param_ops mg186_ir_debug_ops = { .get = mg186_ir_debug_get };
 module_param_cb(ir_debug, &mg186_ir_debug_ops, NULL, 0444);
@@ -804,6 +807,7 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 			udelay(200);
 		}
 	}
+	{ int r; for (r = 0; r < 8; r++) mg186_ir_regs[r] = readl_relaxed(mg186_ir_base + r * 4); }
 	mg186_ir_irq_count++;
 	mg186_ir_last_intsta = intsta;
 	mg186_ir_last_cnt = cnt;
