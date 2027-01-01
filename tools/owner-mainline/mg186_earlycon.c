@@ -783,21 +783,17 @@ static int mg186_ir_debug_get(char *buffer, const struct kernel_param *kp)
 static const struct kernel_param_ops mg186_ir_debug_ops = { .get = mg186_ir_debug_get };
 module_param_cb(ir_debug, &mg186_ir_debug_ops, NULL, 0444);
 
-static void mg186_ir_work_fn(struct work_struct *work);
-static DECLARE_DELAYED_WORK(mg186_ir_work, mg186_ir_work_fn);
-static void mg186_ir_work_fn(struct work_struct *work)
+static void mg186_ir_process(void)
 {
 	u32 intsta, cnt, raw;
 	u8 addr, naddr, cmd, ncmd;
 	unsigned int i;
 
-	(void)work;
 	if (!mg186_ir_base || !mg186_ir_int_base)
 		return;
 
 	intsta = readl_relaxed(mg186_ir_int_base + MG186_PDWNC_INTSTA);
 	cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU;
-	{ int tries; for (tries = 0; tries < 30 && cnt < 33U; tries++) { msleep(5); cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU; } }
 	raw = readl_relaxed(mg186_ir_base + MG186_IR_DATA0);
 	{ int r; for (r = 0; r < 8; r++) mg186_ir_regs[r] = readl_relaxed(mg186_ir_base + r * 4); }
 	mg186_ir_irq_count++;
@@ -849,7 +845,7 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 		return IRQ_NONE;
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
 	{ int tries; for (tries = 0; tries < 160; tries++) { if ((readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU) >= 33U) break; udelay(500); } }
-	schedule_delayed_work(&mg186_ir_work, 0);
+	mg186_ir_process();
 	return IRQ_HANDLED;
 }
 
