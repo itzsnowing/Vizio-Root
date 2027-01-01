@@ -788,9 +788,8 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 	writel_relaxed(1U, mg186_ir_base + MG186_IR_CLR);
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
 
+	pr_info("mg186_ir: irq intsta=0x%08x cnt=%u raw=0x%08x\n", intsta, cnt, raw);
 	if (cnt < 32U || raw == 0U) {
-		if (raw != 0U)
-			pr_info("mg186_ir: reject cnt=%u raw=0x%08x\n", cnt, raw);
 		return IRQ_HANDLED;
 	}
 	if (time_before(jiffies, mg186_ir_last_jiffies + msecs_to_jiffies(200)))
