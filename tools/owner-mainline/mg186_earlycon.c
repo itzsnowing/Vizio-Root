@@ -797,6 +797,7 @@ static void mg186_ir_work_fn(struct work_struct *work)
 
 	intsta = readl_relaxed(mg186_ir_int_base + MG186_PDWNC_INTSTA);
 	cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU;
+	{ int tries; for (tries = 0; tries < 30 && cnt < 33U; tries++) { msleep(5); cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU; } }
 	raw = readl_relaxed(mg186_ir_base + MG186_IR_DATA0);
 	{ int r; for (r = 0; r < 8; r++) mg186_ir_regs[r] = readl_relaxed(mg186_ir_base + r * 4); }
 	mg186_ir_irq_count++;
@@ -847,7 +848,7 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 	if (!(intsta & MG186_PDWNC_IR_BIT))
 		return IRQ_NONE;
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
-	schedule_delayed_work(&mg186_ir_work, msecs_to_jiffies(80));
+	schedule_delayed_work(&mg186_ir_work, msecs_to_jiffies(10));
 	return IRQ_HANDLED;
 }
 
