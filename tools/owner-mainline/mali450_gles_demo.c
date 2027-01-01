@@ -873,6 +873,7 @@ int main(int argc, char **argv)
 			/* Kernel input_event is 16 bytes (32-bit timeval); musl time64 struct is larger. */
 			struct { unsigned int sec, usec; unsigned short type, code; int value; } ev;
 			while (read(ir_fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+				{ FILE *kf = fopen("/mnt/usb/mainline-612/keylog.txt", "a"); if (kf) { fprintf(kf, "type=%u code=%u value=%d\n", ev.type, ev.code, ev.value); fclose(kf); } }
 				if (ev.type == EV_KEY && ev.value == 1) {
 					if (ev.code == KEY_LEFT) { speed -= 0.5f; state_dirty = 1; }
 					else if (ev.code == KEY_RIGHT) { speed += 0.5f; state_dirty = 1; }

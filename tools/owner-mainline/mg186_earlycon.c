@@ -767,6 +767,17 @@ static void __iomem *mg186_ir_base;
 static void __iomem *mg186_ir_int_base;
 static struct input_dev *mg186_ir_dev;
 static unsigned long mg186_ir_last_jiffies;
+static unsigned int mg186_ir_irq_count, mg186_ir_reject_count, mg186_ir_key_count;
+static unsigned int mg186_ir_last_cnt, mg186_ir_last_raw, mg186_ir_last_intsta;
+static int mg186_ir_debug_get(char *buffer, const struct kernel_param *kp)
+{
+	return scnprintf(buffer, PAGE_SIZE,
+		"irqs=%u rejects=%u keys=%u last_intsta=0x%08x last_cnt=%u last_raw=0x%08x\n",
+		mg186_ir_irq_count, mg186_ir_reject_count, mg186_ir_key_count,
+		mg186_ir_last_intsta, mg186_ir_last_cnt, mg186_ir_last_raw);
+}
+static const struct kernel_param_ops mg186_ir_debug_ops = { .get = mg186_ir_debug_get };
+module_param_cb(ir_debug, &mg186_ir_debug_ops, NULL, 0444);
 
 static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 {
@@ -784,12 +795,18 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 		return IRQ_NONE;
 	cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU;
 	raw = readl_relaxed(mg186_ir_base + MG186_IR_DATA0);
+	mg186_ir_irq_count++;
+	mg186_ir_last_intsta = intsta;
+	mg186_ir_last_cnt = cnt;
+	mg186_ir_last_raw = raw;
 
 	writel_relaxed(1U, mg186_ir_base + MG186_IR_CLR);
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
 
-	if (cnt < 32U || raw == 0U)
+	if (cnt < 32U || raw == 0U) {
+		mg186_ir_reject_count++;
 		return IRQ_HANDLED;
+	}
 	if (time_before(jiffies, mg186_ir_last_jiffies + msecs_to_jiffies(200)))
 		return IRQ_HANDLED;
 
@@ -797,14 +814,17 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 	naddr = (raw >> 8) & 0xffU;
 	cmd   = (raw >> 16) & 0xffU;
 	ncmd  = (raw >> 24) & 0xffU;
-	if (((addr ^ naddr) != 0xffU) || ((cmd ^ ncmd) != 0xffU) || addr != 0x04U)
+	if (((addr ^ naddr) != 0xffU) || ((cmd ^ ncmd) != 0xffU) || addr != 0x04U) {
+		mg186_ir_reject_count++;
 		return IRQ_HANDLED;
+	}
 
 	mg186_ir_last_jiffies = jiffies;
 	for (i = 0; i < ARRAY_SIZE(mg186_vizio_keys); ++i) {
 		if (mg186_vizio_keys[i].cmd == cmd) {
 			u16 kc = mg186_vizio_keys[i].keycode;
 
+			mg186_ir_key_count++;
 			input_report_key(mg186_ir_dev, kc, 1);
 			input_sync(mg186_ir_dev);
 			input_report_key(mg186_ir_dev, kc, 0);
