@@ -780,10 +780,10 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 		return IRQ_NONE;
 
 	intsta = readl_relaxed(mg186_ir_int_base + MG186_PDWNC_INTSTA);
-	cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU;
-	raw = readl_relaxed(mg186_ir_base + MG186_IR_DATA0);
 	if (!(intsta & MG186_PDWNC_IR_BIT))
 		return IRQ_NONE;
+	cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU;
+	raw = readl_relaxed(mg186_ir_base + MG186_IR_DATA0);
 
 	writel_relaxed(1U, mg186_ir_base + MG186_IR_CLR);
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
