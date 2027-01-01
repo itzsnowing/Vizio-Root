@@ -870,7 +870,8 @@ int main(int argc, char **argv)
 		int state_dirty = 0;
 
 		if (ir_fd >= 0) {
-			struct input_event ev;
+			/* Kernel input_event is 16 bytes (32-bit timeval); musl time64 struct is larger. */
+			struct { unsigned int sec, usec; unsigned short type, code; int value; } ev;
 			while (read(ir_fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
 				if (ev.type == EV_KEY && ev.value == 1) {
 					if (ev.code == KEY_LEFT) { speed -= 0.5f; state_dirty = 1; }
@@ -908,7 +909,7 @@ int main(int argc, char **argv)
 						state_dirty = 1;
 					}
 					else if (ev.code == KEY_ENTER) { paused = !paused; state_dirty = 1; }
-					else if (ev.code == KEY_ESC || ev.code == KEY_BACK || ev.code == KEY_POWER) {
+					else if (ev.code == KEY_ESC || ev.code == KEY_BACK || ev.code == KEY_POWER || ev.code == KEY_HOMEPAGE) {
 						if (hub_mode)
 							want_reboot = 1;
 						g_hub_stop = 1;

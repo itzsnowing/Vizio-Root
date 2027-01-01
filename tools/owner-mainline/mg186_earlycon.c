@@ -788,8 +788,11 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 	writel_relaxed(1U, mg186_ir_base + MG186_IR_CLR);
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
 
-	if (cnt < 32U || raw == 0U)
+	if (cnt < 32U || raw == 0U) {
+		if (raw != 0U)
+			pr_info("mg186_ir: reject cnt=%u raw=0x%08x\n", cnt, raw);
 		return IRQ_HANDLED;
+	}
 	if (time_before(jiffies, mg186_ir_last_jiffies + msecs_to_jiffies(200)))
 		return IRQ_HANDLED;
 
@@ -797,8 +800,10 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 	naddr = (raw >> 8) & 0xffU;
 	cmd   = (raw >> 16) & 0xffU;
 	ncmd  = (raw >> 24) & 0xffU;
-	if (((addr ^ naddr) != 0xffU) || ((cmd ^ ncmd) != 0xffU) || addr != 0x04U)
+	if (((addr ^ naddr) != 0xffU) || ((cmd ^ ncmd) != 0xffU) || addr != 0x04U) {
+		pr_info("mg186_ir: reject frame raw=0x%08x\n", raw);
 		return IRQ_HANDLED;
+	}
 
 	mg186_ir_last_jiffies = jiffies;
 	for (i = 0; i < ARRAY_SIZE(mg186_vizio_keys); ++i) {
