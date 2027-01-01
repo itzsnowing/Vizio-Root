@@ -829,7 +829,6 @@ static void mg186_ir_process(void)
 			input_sync(mg186_ir_dev);
 			input_report_key(mg186_ir_dev, kc, 0);
 			input_sync(mg186_ir_dev);
-			pr_info("mg186_ir: Vizio NEC cmd=0x%02x -> key=%u\n", cmd, kc);
 			break;
 		}
 	}
@@ -844,7 +843,7 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 	if (!(intsta & MG186_PDWNC_IR_BIT))
 		return IRQ_NONE;
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
-	{ int tries; for (tries = 0; tries < 160; tries++) { if ((readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU) >= 33U) break; udelay(500); } }
+	{ int tries; for (tries = 0; tries < 600; tries++) { if ((readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU) >= 33U) break; udelay(500); } }
 	mg186_ir_process();
 	return IRQ_HANDLED;
 }
