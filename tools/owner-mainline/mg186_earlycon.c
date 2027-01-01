@@ -809,13 +809,12 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 	mg186_ir_last_cnt = cnt;
 	mg186_ir_last_raw = raw;
 
-	writel_relaxed(1U, mg186_ir_base + MG186_IR_CLR);
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
-
 	if (cnt < 32U || raw == 0U) {
 		mg186_ir_reject_count++;
 		return IRQ_HANDLED;
 	}
+	writel_relaxed(1U, mg186_ir_base + MG186_IR_CLR);
 	if (time_before(jiffies, mg186_ir_last_jiffies + msecs_to_jiffies(200)))
 		return IRQ_HANDLED;
 
