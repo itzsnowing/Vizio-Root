@@ -847,7 +847,7 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 	if (!(intsta & MG186_PDWNC_IR_BIT))
 		return IRQ_NONE;
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
-	schedule_delayed_work(&mg186_ir_work, msecs_to_jiffies(120));
+	schedule_delayed_work(&mg186_ir_work, msecs_to_jiffies(80));
 	return IRQ_HANDLED;
 }
 
