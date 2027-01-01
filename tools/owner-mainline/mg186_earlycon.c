@@ -794,19 +794,10 @@ static irqreturn_t mg186_ir_irq(int irq, void *dev_id)
 		return IRQ_NONE;
 
 	intsta = readl_relaxed(mg186_ir_int_base + MG186_PDWNC_INTSTA);
+	cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU;
+	raw = readl_relaxed(mg186_ir_base + MG186_IR_DATA0);
 	if (!(intsta & MG186_PDWNC_IR_BIT))
 		return IRQ_NONE;
-	{
-		int tries;
-		cnt = 0; raw = 0;
-		for (tries = 0; tries < 50; tries++) {
-			cnt = readl_relaxed(mg186_ir_base + MG186_IR_CNT) & 0xffU;
-			raw = readl_relaxed(mg186_ir_base + MG186_IR_DATA0);
-			if (cnt >= 32U && raw != 0U)
-				break;
-			udelay(200);
-		}
-	}
 	{ int r; for (r = 0; r < 8; r++) mg186_ir_regs[r] = readl_relaxed(mg186_ir_base + r * 4); }
 	mg186_ir_irq_count++;
 	mg186_ir_last_intsta = intsta;
