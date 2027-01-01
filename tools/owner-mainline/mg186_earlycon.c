@@ -883,7 +883,7 @@ static int __init mg186_ir_init(void)
 	/* Clear any stale latch & unmask only PDWNC IRRX bit 13 (no spurious IRQs). */
 	writel_relaxed(1U, mg186_ir_base + MG186_IR_CLR);
 	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTCLR);
-	writel_relaxed(MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTEN);
+	writel_relaxed(readl_relaxed(mg186_ir_int_base + MG186_PDWNC_INTEN) | MG186_PDWNC_IR_BIT, mg186_ir_int_base + MG186_PDWNC_INTEN);
 	wmb();
 
 	ret = request_irq(irq, mg186_ir_irq, IRQF_SHARED, "mg186-ir", mg186_ir_dev);
